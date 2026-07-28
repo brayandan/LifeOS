@@ -1,18 +1,54 @@
-"""
-LifeOS
+from core.database import Database
 
-Punto de entrada de la aplicación.
-"""
+from finance.repositories.account_repository import AccountRepository
+from finance.repositories.category_repository import CategoryRepository
+from finance.repositories.transaction_repository import TransactionRepository
 
-from datetime import datetime
+from finance.seed import seed
+
+from ui.main_window import MainWindow
 
 
 def main() -> None:
-    print("=" * 50)
-    print("🚀 LifeOS")
-    print("=" * 50)
-    print(f"Iniciado correctamente: {datetime.now()}")
-    print("=" * 50)
+
+    # ==========================================================
+    # DATABASE
+    # ==========================================================
+
+    database = Database("data/lifeos.db")
+
+    # ==========================================================
+    # REPOSITORIES
+    # ==========================================================
+
+    account_repository = AccountRepository(database)
+    category_repository = CategoryRepository(database)
+    transaction_repository = TransactionRepository(
+        database,
+        account_repository,
+        category_repository,
+    )
+
+    # ==========================================================
+    # INITIAL DATA
+    # ==========================================================
+
+    seed(
+        account_repository,
+        category_repository,
+    )
+
+    # ==========================================================
+    # UI
+    # ==========================================================
+
+    app = MainWindow(
+        account_repository=account_repository,
+        category_repository=category_repository,
+        transaction_repository=transaction_repository,
+    )
+
+    app.mainloop()
 
 
 if __name__ == "__main__":

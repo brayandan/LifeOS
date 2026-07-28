@@ -10,24 +10,27 @@ if TYPE_CHECKING:
     from finance.models.transaction_type import TransactionType
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, kw_only=True)
 class Transaction:
     """
     Representa un movimiento financiero.
     """
 
+    id: int | None = None
+
     account: "Account"
     amount: Decimal
     transaction_type: "TransactionType"
     category: Category
+
     description: str = ""
-    created_at: datetime = field(default_factory=datetime.now)
+    date: datetime = field(default_factory=datetime.now)
 
     def __str__(self) -> str:
-        date = self.created_at.strftime("%Y-%m-%d")
+        formatted_date = self.date.strftime("%Y-%m-%d %H:%M:%S")
 
         return (
-            f"{date} | "
+            f"{formatted_date} | "
             f"{self.transaction_type.value:<7} | "
             f"{self.amount} {self.account.currency} | "
             f"{self.category} | "
