@@ -17,12 +17,14 @@ class TransactionDialog(ctk.CTkToplevel):
         account_repository: AccountRepository,
         category_repository: CategoryRepository,
         transaction_repository: TransactionRepository,
+        transaction: Transaction | None = None,
     ) -> None:
         super().__init__(parent)
 
         self.account_repository = account_repository
         self.category_repository = category_repository
         self.transaction_repository = transaction_repository
+        self.transaction = transaction
 
         self.accounts = self.account_repository.get_all()
 
@@ -55,12 +57,18 @@ class TransactionDialog(ctk.CTkToplevel):
             if category.transaction_type == TransactionType.EXPENSE
         ]
 
-        self.title("Registrar transacción")
+        if self.transaction is None:
+            self.title("Registrar transacción")
+        else:
+            self.title("Editar transacción")
         self.geometry("450x480")
 
         self.grab_set()
 
         self.create_widgets()
+
+        if self.transaction is not None:
+            self.load_transaction()
 
     def _format_account_name(self, account: Account) -> str:
         """
@@ -94,11 +102,49 @@ class TransactionDialog(ctk.CTkToplevel):
         if category_names:
             self.category.set(category_names[0])
 
+
+    def load_transaction(self) -> None:
+
+        transaction = self.transaction
+
+        if transaction is None:
+            return
+
+        if transaction.transaction_type == TransactionType.INCOME:
+            self.transaction_type.set("Ingreso")
+            self.update_categories("Ingreso")
+        else:
+            self.transaction_type.set("Gasto")
+            self.update_categories("Gasto")
+
+        self.account.set(
+            self._format_account_name(transaction.account)
+        )
+
+        self.category.set(
+            transaction.category.name
+        )
+
+        self.amount.insert(
+            0,
+            str(transaction.amount),
+        )
+
+        self.description.insert(
+            0,
+            transaction.description,
+        )
+
+
     def create_widgets(self) -> None:
 
         title = ctk.CTkLabel(
             self,
-            text="Nueva transacción",
+            text=(
+                "Nueva transacción"
+                if self.transaction is None
+                else "Editar transacción"
+            ),
             font=("Segoe UI", 22, "bold"),
         )
         title.pack(pady=(20, 25))
@@ -145,7 +191,11 @@ class TransactionDialog(ctk.CTkToplevel):
 
         self.save_button = ctk.CTkButton(
             self,
-            text="Guardar",
+            text=(
+                "Guardar"
+                if self.transaction is None
+                else "Actualizar"
+            ),
             command=self.save_transaction,
         )
         self.save_button.pack(pady=30)
@@ -171,19 +221,45 @@ class TransactionDialog(ctk.CTkToplevel):
         account = self.accounts_by_name[self.account.get()]
         category = self.categories_by_name[self.category.get()]
 
-        transaction = Transaction(
-            account=account,
-            amount=amount,
-            transaction_type=category.transaction_type,
-            category=category,
-            description=self.description.get().strip(),
-        )
+        if self.transaction is None:
 
-        self.transaction_repository.save(transaction)
+            transaction = Transaction(
+                account=account,
+                amount=amount,
+                transaction_type=category.transaction_type,
+                category=category,
+                description=self.description.get().strip(),
+            )
 
-        print()
-        print("================================")
-        print("Transacción guardada correctamente")
-        print(transaction)
-        print(f"ID asignado: {transaction.id}")
-        print("================================")
+            self.transaction_repository.save(transaction)
+
+            print()
+            print("================================")
+            print("Transacción guardada correctamente")
+            print(transaction)
+            print(f"ID asignado: {transaction.id}")
+            print("================================")
+
+        else:
+
+            self.transaction.account = account
+            self.transaction.category = category
+            self.transaction.transaction_type = (
+                category.transaction_type
+            )
+            self.transaction.amount = amount
+            self.transaction.description = (
+                self.description.get().strip()
+            )
+
+            self.transaction_repository.update(
+                self.transaction
+            )
+
+            print()
+            print("================================")
+            print("Transacción actualizada")
+            print(self.transaction)
+            print("================================")
+
+        self.destroy()

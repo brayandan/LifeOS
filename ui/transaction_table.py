@@ -16,11 +16,13 @@ class TransactionTable(ctk.CTkFrame):
 
         self.transaction_repository = transaction_repository
 
+        self.selection_callback = None
+
         self.create_widgets()
         self.load_transactions()
 
-    def create_widgets(self) -> None:
 
+    def create_widgets(self) -> None:
         columns = (
             "date",
             "account",
@@ -34,7 +36,11 @@ class TransactionTable(ctk.CTkFrame):
             self,
             columns=columns,
             show="headings",
-            height=15,
+            height=8,
+        )
+        self.tree.bind(
+            "<<TreeviewSelect>>",
+            self._on_selection_changed,
         )
 
         self.tree.heading("date", text="Fecha")
@@ -101,6 +107,7 @@ class TransactionTable(ctk.CTkFrame):
             fill="y",
         )
 
+
     def load_transactions(self) -> None:
 
         for item in self.tree.get_children():
@@ -132,6 +139,7 @@ class TransactionTable(ctk.CTkFrame):
             self.tree.insert(
                 "",
                 "end",
+                iid=str(transaction.id),
                 values=(
                     transaction.date.strftime("%d/%m/%Y %H:%M"),
                     account_name,
@@ -141,3 +149,25 @@ class TransactionTable(ctk.CTkFrame):
                     transaction.description,
                 ),
             )
+
+
+    def get_selected_transaction_id(self) -> int | None:
+        """Retorna el ID de la transacción seleccionada."""
+
+        selected = self.tree.selection()
+
+        if not selected:
+            return None
+
+        return int(selected[0])
+
+    
+    def set_selection_callback(self, callback) -> None:
+        """Registra una función que será llamada cuando cambie la selección."""
+        self.selection_callback = callback
+
+
+    def _on_selection_changed(self, event=None) -> None:
+
+        if self.selection_callback is not None:
+            self.selection_callback()
