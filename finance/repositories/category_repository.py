@@ -89,6 +89,39 @@ class CategoryRepository:
 
             return self._row_to_category(row)
 
+    def get_by_name(
+        self,
+        name: str,
+        transaction_type: TransactionType,
+    ) -> Category | None:
+
+        with self.database.connect() as conn:
+
+            cursor = conn.execute(
+                """
+                SELECT
+                    id,
+                    name,
+                    transaction_type,
+                    description
+                FROM categories
+                WHERE
+                    name = ?
+                    AND transaction_type = ?
+                """,
+                (
+                    name,
+                    transaction_type.value,
+                ),
+            )
+
+            row = cursor.fetchone()
+
+            if row is None:
+                return None
+
+            return self._row_to_category(row)
+
     def get_by_transaction_type(
         self,
         transaction_type: TransactionType,

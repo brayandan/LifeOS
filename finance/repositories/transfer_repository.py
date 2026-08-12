@@ -26,11 +26,17 @@ class TransferRepository:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS transfers (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+
                     from_account_id INTEGER NOT NULL,
                     to_account_id INTEGER NOT NULL,
+
+                    expense_transaction_id INTEGER,
+                    income_transaction_id INTEGER,
+
                     amount TEXT NOT NULL,
                     description TEXT NOT NULL,
                     date TEXT NOT NULL,
+
                     FOREIGN KEY(from_account_id)
                         REFERENCES accounts(id),
                     FOREIGN KEY(to_account_id)
@@ -60,10 +66,55 @@ class TransferRepository:
             id=row[0],
             from_account=from_account,
             to_account=to_account,
-            amount=Decimal(row[3]),
-            description=row[4],
-            date=datetime.fromisoformat(row[5]),
+            expense_transaction_id=row[3],
+            income_transaction_id=row[4],
+            amount=Decimal(row[5]),
+            description=row[6],
+            date=datetime.fromisoformat(row[7]),
         )
+
+    def _save_with_connection(
+        self,
+        conn,
+        transfer: Transfer,
+    ) -> None:
+
+        if transfer.from_account.id is None:
+            raise ValueError(
+                "Source account must be saved before creating a transfer."
+            )
+
+        if transfer.to_account.id is None:
+            raise ValueError(
+                "Destination account must be saved before creating a transfer."
+            )
+
+        cursor = conn.execute(
+            """
+            INSERT INTO transfers (
+                from_account_id,
+                to_account_id,
+                expense_transaction_id,
+                income_transaction_id,
+                amount,
+                description,
+                date
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                transfer.from_account.id,
+                transfer.to_account.id,
+                transfer.expense_transaction_id,
+                transfer.income_transaction_id,
+                str(transfer.amount),
+                transfer.description,
+                transfer.date.isoformat(),
+            ),
+        )
+
+        transfer.id = cursor.lastrowid
+
 
     def save(
         self,
@@ -72,27 +123,10 @@ class TransferRepository:
 
         with self.database.connect() as conn:
 
-            cursor = conn.execute(
-                """
-                INSERT INTO transfers (
-                    from_account_id,
-                    to_account_id,
-                    amount,
-                    description,
-                    date
-                )
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    transfer.from_account.id,
-                    transfer.to_account.id,
-                    str(transfer.amount),
-                    transfer.description,
-                    transfer.date.isoformat(),
-                ),
+            self._save_with_connection(
+                conn,
+                transfer,
             )
-
-            transfer.id = cursor.lastrowid
 
             conn.commit()
 
@@ -105,6 +139,8 @@ class TransferRepository:
                     id,
                     from_account_id,
                     to_account_id,
+                    expense_transaction_id,
+                    income_transaction_id,
                     amount,
                     description,
                     date
@@ -130,6 +166,8 @@ class TransferRepository:
                     id,
                     from_account_id,
                     to_account_id,
+                    expense_transaction_id,
+                    income_transaction_id,
                     amount,
                     description,
                     date
@@ -164,6 +202,8 @@ class TransferRepository:
                 SET
                     from_account_id = ?,
                     to_account_id = ?,
+                    expense_transaction_id = ?,
+                    income_transaction_id = ?,
                     amount = ?,
                     description = ?,
                     date = ?
@@ -172,6 +212,8 @@ class TransferRepository:
                 (
                     transfer.from_account.id,
                     transfer.to_account.id,
+                    transfer.expense_transaction_id,
+                    transfer.income_transaction_id,
                     str(transfer.amount),
                     transfer.description,
                     transfer.date.isoformat(),

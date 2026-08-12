@@ -64,7 +64,11 @@ class TransactionRepository:
             date=datetime.fromisoformat(row[5]),
         )
 
-    def save(self, transaction: Transaction) -> None:
+    def _save_with_connection(
+        self,
+        conn,
+        transaction: Transaction,
+    ) -> None:
 
         if transaction.account.id is None:
             raise ValueError(
@@ -76,28 +80,38 @@ class TransactionRepository:
                 "Category must be saved before creating a transaction."
             )
 
+        cursor = conn.execute(
+            """
+            INSERT INTO transactions (
+                account_id,
+                category_id,
+                amount,
+                description,
+                date
+            )
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                transaction.account.id,
+                transaction.category.id,
+                str(transaction.amount),
+                transaction.description,
+                transaction.date.isoformat(),
+            ),
+        )
+
+        transaction.id = cursor.lastrowid
+
+
+    def save(self, transaction: Transaction) -> None:
+
         with self.database.connect() as conn:
-            cursor = conn.execute(
-                """
-                INSERT INTO transactions (
-                    account_id,
-                    category_id,
-                    amount,
-                    description,
-                    date
-                )
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    transaction.account.id,
-                    transaction.category.id,
-                    str(transaction.amount),
-                    transaction.description,
-                    transaction.date.isoformat(),
-                ),
+
+            self._save_with_connection(
+                conn,
+                transaction,
             )
 
-            transaction.id = cursor.lastrowid
             conn.commit()
 
     def get_by_id(self, transaction_id: int) -> Transaction | None:

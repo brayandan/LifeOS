@@ -85,6 +85,7 @@ def seed(
         "Regalo",
         "Reembolso",
         "Inversiones",
+        "Transferencia (Entrada)",
     ]
 
     for name in income_categories:
@@ -111,6 +112,7 @@ def seed(
         "Educación",
         "Mascotas",
         "Regalos",
+        "Transferencia (Salida)",
     ]
 
     for name in expense_categories:

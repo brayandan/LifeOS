@@ -3,12 +3,17 @@ import customtkinter as ctk
 from finance.repositories.account_repository import AccountRepository
 from finance.repositories.category_repository import CategoryRepository
 from finance.repositories.transaction_repository import TransactionRepository
+from finance.repositories.transfer_repository import (
+    TransferRepository,
+)
 
 from ui.transaction_dialog import TransactionDialog
 from ui.transaction_table import TransactionTable
+from ui.transfer_dialog import TransferDialog
 
 from ui.styles import configure_treeview_style
 from ui.confirm_dialog import ConfirmDialog
+
 
 class MainWindow(ctk.CTk):
 
@@ -17,12 +22,14 @@ class MainWindow(ctk.CTk):
         account_repository: AccountRepository,
         category_repository: CategoryRepository,
         transaction_repository: TransactionRepository,
+        transfer_repository: TransferRepository,
     ) -> None:
         super().__init__()
 
         self.account_repository = account_repository
         self.category_repository = category_repository
         self.transaction_repository = transaction_repository
+        self.transfer_repository = transfer_repository
 
         self.title("LifeOS")
         self.geometry("1200x700")
@@ -50,14 +57,38 @@ class MainWindow(ctk.CTk):
         )
         subtitle.pack(pady=(0, 30))
 
-        self.transaction_button = ctk.CTkButton(
+        button_frame = ctk.CTkFrame(
             self,
+            fg_color="transparent",
+        )
+
+        button_frame.pack(pady=(0, 20))
+
+        self.transaction_button = ctk.CTkButton(
+            button_frame,
             text="Registrar transacción",
-            width=250,
+            width=220,
             height=45,
             command=self.open_transaction_dialog,
         )
-        self.transaction_button.pack()
+
+        self.transaction_button.pack(
+            side="left",
+            padx=10,
+        )
+
+        self.transfer_button = ctk.CTkButton(
+            button_frame,
+            text="Transferir dinero",
+            width=220,
+            height=45,
+            command=self.open_transfer_dialog,
+        )
+
+        self.transfer_button.pack(
+            side="left",
+            padx=10,
+        )
 
         self.history_frame = ctk.CTkFrame(self)
 
@@ -227,4 +258,18 @@ class MainWindow(ctk.CTk):
 
         self.transaction_repository.delete(transaction_id)
 
+        self.refresh_transactions()
+
+    def open_transfer_dialog(self) -> None:
+
+        dialog = TransferDialog(
+            parent=self,
+            account_repository=self.account_repository,
+            category_repository=self.category_repository,
+            transaction_repository=self.transaction_repository,
+            transfer_repository=self.transfer_repository,
+        )
+
+        self.wait_window(dialog)
+        
         self.refresh_transactions()
